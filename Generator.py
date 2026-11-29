@@ -24,14 +24,19 @@
 * Create Date: 2025-5-3
 * Copyright (c) 2025 Yaokai Liu. All rights reserved.
 """
+import sys
 import os.path
 from pathlib import Path
 import json
 from string import Template as Tp
 from DATA import *
-import re
 from functools import cmp_to_key as c2k
+import re
 
+def camel_to_snake(name: str) -> str:
+    s1 = re.sub(r'(.)([A-Z][a-z]+)', r'\1_\2', name)
+    s2 = re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', s1)
+    return s2.lower()
 
 class Rule:
     def __init__(self, name, generator):
@@ -110,6 +115,10 @@ class Generator:
         self.state_prefix = ""
         self.token_prefix = ""
         self.rule_prefix = ""
+        self.prefix_lower = ""
+        self.prefix_upper = ""
+        self.projname_lower = ""
+        self.projname_upper = ""
         self.prefix = ""
         self.types = dict()
 
@@ -124,6 +133,18 @@ class Generator:
 
     def set_prefix(self, prefix: str):
         self.prefix = prefix
+
+    def set_prefix_upper(self, prefix_upper: str):
+        self.prefix_upper = prefix_upper
+
+    def set_projname_upper(self, projname_upper: str):
+        self.projname_upper = projname_upper
+
+    def set_prefix_lower(self, prefix_lower: str):
+        self.prefix_lower = prefix_lower
+
+    def set_projname_lower(self, projname_lower: str):
+        self.projname_lower = projname_lower
 
     def set_state_prefix(self, prefix: str):
         self.state_prefix = prefix
@@ -171,9 +192,11 @@ class Generator:
         _license = Tp(self.license).substitute(filename="terminal.gen.c")
         template = Tp(self.get_temp_from("terminal.c.tpl"))
         body = ',\n  '.join([f'{token_prefix}_TOKEN_{t}' for t in self.terminals if TERMINALS[t] != 0])
-        strings = ',\n  '.join([f'[{token_prefix}_TOKEN_{t}] = string_t("{TERMINALS[t]}")' for t in self.terminals if TERMINALS[t] != 0])
+        strings = ',\n  '.join([f'[{token_prefix}_TOKEN_{t}] = "{TERMINALS[t]}"' for t in self.terminals if TERMINALS[t] != 0])
         string_lens = ',\n  '.join([f'[{token_prefix}_TOKEN_{t}] = {len(TERMINALS[t])}' for t in self.terminals if TERMINALS[t] != 0])
-        terminals_entry = template.substitute(license=_license, strings=strings, string_lens=string_lens, terminals=body)
+        terminals_entry = template.substitute(license=_license, strings=strings, string_lens=string_lens, terminals=body,
+            PREFIX=self.prefix_upper,
+            prefix=self.prefix_lower)
         with open(self.OUT_DIR / "terminal.gen.c", 'w') as fp:
             fp.write(terminals_entry)
 
@@ -197,14 +220,20 @@ class Generator:
         content = template.substitute(
             license=_license,
             enum_reduces=',\n  '.join(enum_reduces),
-            reduces='\n'.join(rules)
+            reduces='\n'.join(rules),
+            PREFIX=self.prefix_upper,
+            prefix=self.prefix_lower,
+            PROJECT_NAME=self.projname_upper,
         )
         with open(self.OUT_DIR / "rules.gen.h", 'w') as fp:
             fp.write(content)
         _license = Tp(self.license).substitute(filename="rules.gen.c")
         content = Tp(self.get_temp_from("rules.c.tpl")).substitute(
             license=_license,
-            assign_reduces=',\n  '.join(assign_reduces)
+            assign_reduces=',\n  '.join(assign_reduces),
+            PREFIX=self.prefix_upper,
+            prefix=self.prefix_lower,
+            PROJECT_NAME=self.projname_upper,
         )
         with open(self.OUT_DIR / "rules.gen.c", 'w') as fp:
             fp.write(content)
@@ -260,12 +289,18 @@ class Generator:
             units=",\n  ".join(units),
             states=",\n  ".join(states),
             currents=",\n  ".join(currents),
+            PREFIX=self.prefix_upper,
+            prefix=self.prefix_lower,
+            PROJECT_NAME=self.projname_upper,
         )
         with open(self.OUT_DIR / "action-table.gen.c", 'w') as fp:
             fp.write(content)
         _license = Tp(self.license).substitute(filename="action-table.gen.h")
         content_h = Tp(self.get_temp_from("action-table.h.tpl")).substitute(
-            license=_license, state_enum=',\n  '.join(state_enum)
+            license=_license, state_enum=',\n  '.join(state_enum),
+            PREFIX=self.prefix_upper,
+            prefix=self.prefix_lower,
+            PROJECT_NAME=self.projname_upper,
         )
         with open(self.OUT_DIR / "action-table.gen.h", 'w') as fp:
             fp.write(content_h)
@@ -275,20 +310,189 @@ class Generator:
         self.gen_rules()
         self.gen_action_table()
 
-def gen_token_enum(template: Path, _license: str, prefix: str, tokens, out):
-    with open(template, 'r') as fp:
-        temp = fp.read()
-    template = Tp(temp)
-    enums = ',\n  '.join([f"{prefix}_TOKEN_{t} = {i + 1}" for i, t in enumerate(tokens)])
-    enums += ',\n  ' + f'{prefix}_MAX_REAL_TOKEN = {len(tokens) + 1}'
-    enums_entry = template.substitute(license=_license, enums=enums)
-    with open(out, 'w') as fp:
-        fp.write(enums_entry)
-def gen_token_name(template: Path, _license: str, prefix: str, tokens, out):
-    with open(template, 'r') as fp:
-        temp = fp.read()
-    template = Tp(temp)
-    names = ',\n  '.join([f'[{prefix}_TOKEN_{t}] = string_t("{t}")' for t in tokens])
-    names_entry = template.substitute(license=_license, names=names)
-    with open(out, 'w') as fp:
-        fp.write(names_entry)
+
+class TokenGenerator:
+
+    def __init__(self, template_dir: Path | str, out_dir: Path | str):
+        self.TEMPLATE_DIR = Path(template_dir)
+        self.OUT_DIR = Path(out_dir)
+        self.license = None
+
+        self.tokens = list()
+        self.context = None
+        self.state_prefix = ""
+        self.token_prefix = ""
+        self.rule_prefix = ""
+        self.prefix_lower = ""
+        self.prefix_upper = ""
+        self.projname_lower = ""
+        self.projname_upper = ""
+        self.prefix = ""
+        self.types = dict()
+
+    def set_license(self, _license: str):
+        self.license = _license
+    def set_tokens(self, tokens):
+        self.tokens = tokens
+
+    def set_context(self, context: str):
+        self.context = context
+
+    def set_prefix(self, prefix: str):
+        self.prefix = prefix
+
+    def set_prefix_upper(self, prefix_upper: str):
+        self.prefix_upper = prefix_upper
+
+    def set_projname_upper(self, projname_upper: str):
+        self.projname_upper = projname_upper
+
+    def set_prefix_lower(self, prefix_lower: str):
+        self.prefix_lower = prefix_lower
+
+    def set_projname_lower(self, projname_lower: str):
+        self.projname_lower = projname_lower
+
+    def set_state_prefix(self, prefix: str):
+        self.state_prefix = prefix
+
+    def set_rule_prefix(self, prefix: str):
+        self.rule_prefix = prefix
+
+    def set_token_prefix(self, prefix: str):
+        self.token_prefix = prefix
+
+    def set_types(self, types: dict):
+        self.types = types
+
+    def gen_token_enum(self):
+        with open(self.TEMPLATE_DIR / "tokens.h.tpl", 'r') as fp:
+            temp = fp.read()
+        template = Tp(temp)
+        enums = ',\n  '.join([f"{self.prefix}_TOKEN_{t} = {i + 1}" for i, t in enumerate(self.tokens)])
+        enums += ',\n  ' + f'{self.prefix}_MAX_REAL_TOKEN = {len(self.tokens) + 1}'
+        enums_entry = template.substitute(
+                enums=enums,
+                PREFIX=self.prefix_upper,
+                prefix=self.prefix_lower,
+                PROJECT_NAME=self.projname_upper,
+                license=Tp(self.license).substitute(filename="tokens.gen.h"))
+        with open(self.OUT_DIR / "tokens.gen.h", 'w') as fp:
+            fp.write(enums_entry)
+    def gen_token_name(self):
+        with open(self.TEMPLATE_DIR / "tokens.c.tpl", 'r') as fp:
+            temp = fp.read()
+        template = Tp(temp)
+        names = ',\n  '.join([f'[{self.prefix}_TOKEN_{t}] = "{t}"' for t in self.tokens])
+        names_entry = template.substitute(
+                names=names,
+                PREFIX=self.prefix_upper,
+                prefix=self.prefix_lower,
+                PROJECT_NAME=self.projname_upper,
+                license=Tp(self.license).substitute(filename="tokens.gen.c"))
+        with open(self.OUT_DIR / "tokens.gen.c", 'w') as fp:
+            fp.write(names_entry)
+
+LICENSE_TPL = """/**
+ * License
+ *
+ * ${projectDescription}
+ * Copyright (C) 2024 Yaokai Liu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * Project Name: ${projectName}
+ * Module Name: ${moduleName}
+ * Filename: ${filename}
+ * Copyright (c) 2024 Yaokai Liu. All rights reserved.
+ **/
+"""
+
+TOKENS = set()
+
+def codegen(projectDescription: str, **kwargs):
+    projectName = kwargs.get("projectName") or projectDescription[:projectDescription.index('-')].strip()
+    moduleName = kwargs.get("moduleName") or f"grammar/{projectName}"
+    prefix = kwargs.get("prefix") or projectName
+    prefix_upper = kwargs.get("prefix_upper") or (camel_to_snake(prefix).upper() if kwargs.get("upper_style") == "snake" else prefix.upper())
+    prefix_lower = kwargs.get("prefix_lower") or (camel_to_snake(prefix).upper() if kwargs.get("lower_style") == "snake" else prefix.lower())
+    projname_upper = kwargs.get("projname_upper") or (camel_to_snake(projectName).upper() if kwargs.get("upper_style") == "snake" else projectName.upper())
+    projname_lower = kwargs.get("projname_lower") or (camel_to_snake(projectName).upper() if kwargs.get("lower_style") == "snake" else projectName.lower())
+    myLicense = Tp(LICENSE_TPL).substitute(
+        projectDescription=projectDescription,
+        projectName=projectName,
+        moduleName=moduleName,
+        filename="${filename}",
+    )
+
+    JSON_DIR = Path(sys.argv[1])
+    TEMPLATE_DIR = Path(sys.argv[2])
+    OUT_DIR = Path(sys.argv[3])
+
+    generator = Generator(json_dir=JSON_DIR / projectName,
+                          template_dir=TEMPLATE_DIR / projectName,
+                          out_dir=OUT_DIR / projectName,
+                          target="Sentence")
+    tokens = sorted(set(generator.tokens) | set(TERMINALS.keys()))
+    generator.set_extend_tokens(tokens)
+    TOKENS.update(tokens)
+
+    generator.set_license(myLicense)
+    generator.set_context("SymGameContext")
+    generator.set_token_prefix(prefix)
+    generator.set_prefix(prefix)
+    generator.set_prefix_upper(prefix_upper)
+    generator.set_prefix_lower(prefix_lower)
+    generator.set_projname_upper(projname_upper)
+    generator.set_projname_lower(projname_lower)
+    generator.set_types(TYPES)
+    generator.generate()
+
+def codegen_token(projectDescription: str, **kwargs):
+    projectName = kwargs.get("projectName") or projectDescription[:projectDescription.index('-')].strip()
+    moduleName = kwargs.get("moduleName") or f"grammar/{projectName}"
+    prefix = kwargs.get("prefix") or projectName
+    prefix_upper = kwargs.get("prefix_upper") or (camel_to_snake(prefix).upper() if kwargs.get("upper_style") == "snake" else prefix.upper())
+    prefix_lower = kwargs.get("prefix_lower") or (camel_to_snake(prefix).upper() if kwargs.get("lower_style") == "snake" else prefix.lower())
+    projname_upper = kwargs.get("projname_upper") or (camel_to_snake(projectName).upper() if kwargs.get("upper_style") == "snake" else projectName.upper())
+    projname_lower = kwargs.get("projname_lower") or (camel_to_snake(projectName).upper() if kwargs.get("lower_style") == "snake" else projectName.lower())
+    myLicense = Tp(LICENSE_TPL).substitute(
+        projectDescription=projectDescription,
+        projectName=projectName,
+        moduleName=moduleName,
+        filename="${filename}",
+    )
+
+    JSON_DIR = Path(sys.argv[1])
+    TEMPLATE_DIR = Path(sys.argv[2])
+    OUT_DIR = Path(sys.argv[3])
+
+    generator = TokenGenerator(template_dir=TEMPLATE_DIR, out_dir=OUT_DIR)
+    generator.set_license(Tp(myLicense).substitute(filename="${filename}"))
+    generator.set_tokens(sorted(TOKENS))
+
+    myLicense = Tp(myLicense).substitute(filename="${filename}")
+
+    generator.set_license(myLicense)
+    generator.set_context("SymGameContext")
+    generator.set_token_prefix(prefix)
+    generator.set_prefix(prefix)
+    generator.set_prefix_upper(prefix_upper)
+    generator.set_prefix_lower(prefix_lower)
+    generator.set_projname_upper(projname_upper)
+    generator.set_projname_lower(projname_lower)
+    generator.set_types(TYPES)
+    generator.gen_token_enum()
+    generator.gen_token_name()
+
