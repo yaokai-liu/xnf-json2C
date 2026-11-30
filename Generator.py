@@ -194,14 +194,20 @@ class Generator:
         body = ',\n  '.join([f'{token_prefix}_TOKEN_{t}' for t in self.terminals if TERMINALS[t] != 0])
         strings = ',\n  '.join([f'[{token_prefix}_TOKEN_{t}] = "{TERMINALS[t]}"' for t in self.terminals if TERMINALS[t] != 0])
         string_lens = ',\n  '.join([f'[{token_prefix}_TOKEN_{t}] = {len(TERMINALS[t])}' for t in self.terminals if TERMINALS[t] != 0])
-        terminals_entry = template.substitute(license=_license, strings=strings, string_lens=string_lens, terminals=body,
+        terminals_entry = template.substitute(
+            license=_license,
+            strings=strings,
+            string_lens=string_lens,
+            terminals=body,
             PREFIX=self.prefix_upper,
-            prefix=self.prefix_lower)
+            prefix=self.prefix_lower
+        )
         with open(self.OUT_DIR / "terminal.gen.c", 'w') as fp:
             fp.write(terminals_entry)
 
     def state_to_enum(self, p):
         state_prefix = self.state_prefix or self.prefix
+        if p is None: return f'{state_prefix}_BAD_STATE', None
         p = p.strip('()').split(', ')
         _state = '_'.join(p)
         current = 'TERMINATOR' if len(p) == 1 and p[0] == '' else p[-1]
@@ -221,6 +227,7 @@ class Generator:
             license=_license,
             enum_reduces=',\n  '.join(enum_reduces),
             reduces='\n'.join(rules),
+            Prefix=self.prefix,
             PREFIX=self.prefix_upper,
             prefix=self.prefix_lower,
             PROJECT_NAME=self.projname_upper,
@@ -231,6 +238,7 @@ class Generator:
         content = Tp(self.get_temp_from("rules.c.tpl")).substitute(
             license=_license,
             assign_reduces=',\n  '.join(assign_reduces),
+            Prefix=self.prefix,
             PREFIX=self.prefix_upper,
             prefix=self.prefix_lower,
             PROJECT_NAME=self.projname_upper,
@@ -246,6 +254,7 @@ class Generator:
             b = self.extend_tokens.index(t2)
             return 1 if a > b else 0 if a == b else -1
         state_enum, states, actions, jumps, units, currents = [], [], [], [], [], []
+        state_enum.append(f'{self.state_to_enum(None)[0]} = {len(state_enum) + 1}')
         for p, q in self.table.items():
             _state, current = self.state_to_enum(p)
             state_enum.append(f'{_state} = {len(state_enum) + 1}')
@@ -289,6 +298,7 @@ class Generator:
             units=",\n  ".join(units),
             states=",\n  ".join(states),
             currents=",\n  ".join(currents),
+            Prefix=self.prefix,
             PREFIX=self.prefix_upper,
             prefix=self.prefix_lower,
             PROJECT_NAME=self.projname_upper,
@@ -298,6 +308,7 @@ class Generator:
         _license = Tp(self.license).substitute(filename="action-table.gen.h")
         content_h = Tp(self.get_temp_from("action-table.h.tpl")).substitute(
             license=_license, state_enum=',\n  '.join(state_enum),
+            Prefix=self.prefix,
             PREFIX=self.prefix_upper,
             prefix=self.prefix_lower,
             PROJECT_NAME=self.projname_upper,
@@ -372,11 +383,12 @@ class TokenGenerator:
         enums = ',\n  '.join([f"{self.prefix}_TOKEN_{t} = {i + 1}" for i, t in enumerate(self.tokens)])
         enums += ',\n  ' + f'{self.prefix}_MAX_REAL_TOKEN = {len(self.tokens) + 1}'
         enums_entry = template.substitute(
-                enums=enums,
-                PREFIX=self.prefix_upper,
-                prefix=self.prefix_lower,
-                PROJECT_NAME=self.projname_upper,
-                license=Tp(self.license).substitute(filename="tokens.gen.h"))
+            enums=enums,
+            Prefix=self.prefix,
+            PREFIX=self.prefix_upper,
+            prefix=self.prefix_lower,
+            PROJECT_NAME=self.projname_upper,
+            license=Tp(self.license).substitute(filename="tokens.gen.h"))
         with open(self.OUT_DIR / "tokens.gen.h", 'w') as fp:
             fp.write(enums_entry)
     def gen_token_name(self):
@@ -385,11 +397,12 @@ class TokenGenerator:
         template = Tp(temp)
         names = ',\n  '.join([f'[{self.prefix}_TOKEN_{t}] = "{t}"' for t in self.tokens])
         names_entry = template.substitute(
-                names=names,
-                PREFIX=self.prefix_upper,
-                prefix=self.prefix_lower,
-                PROJECT_NAME=self.projname_upper,
-                license=Tp(self.license).substitute(filename="tokens.gen.c"))
+            names=names,
+            Prefix=self.prefix,
+            PREFIX=self.prefix_upper,
+            prefix=self.prefix_lower,
+            PROJECT_NAME=self.projname_upper,
+            license=Tp(self.license).substitute(filename="tokens.gen.c"))
         with open(self.OUT_DIR / "tokens.gen.c", 'w') as fp:
             fp.write(names_entry)
 
