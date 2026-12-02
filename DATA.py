@@ -22,9 +22,10 @@ TERMINALS = {
     "HOMO_COMPOSE": "homocomp",
 
     "TYPE": 0,
+    "VARIABLE": 0,
     "UNIVERSE": 0,
     "IDENTIFIER": 0,
-    "NUM_LITERAL": 0,
+    "VAL_LITERAL": 0,
 
     "AT": "@",
     "OR": "||",
@@ -42,6 +43,7 @@ TERMINALS = {
     "RIGHT_ARROW": "->",
     "DOUBLE_COLON": "::",
     "DOUBLE_EQUAL": '==',
+    "QUESTION_MARK": "?",
     "LEFT_CURLY_BRACKET": "{",
     "RIGHT_CURLY_BRACKET": "}",
     "LEFT_PARENTHESIS": "(",
