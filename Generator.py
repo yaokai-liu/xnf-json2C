@@ -95,10 +95,10 @@ class Generator:
 
         self.__tokens = self.get_json_from("tokens.json")
         self.terminals = [self.format(t) for t in sorted(self.__tokens['terminal'])]
-        self.target_aliases = self.__tokens['non-terminal']
-        self.target_aliases.remove("~")
-        self.target_aliases = sorted(self.target_aliases)
-        self.tokens = sorted(self.terminals + self.target_aliases)
+        self.types = self.__tokens['non-terminal']
+        self.types.remove("~")
+        self.types = sorted(self.types)
+        self.tokens = sorted(self.terminals + self.types)
         if os.path.isfile(self.JSON_DIR / "automaton-compact.json"):
             self.table = self.get_json_from("automaton-compact.json")
         else:
@@ -260,7 +260,7 @@ class Generator:
             state_enum.append(f'{_state} = {len(state_enum)}')
             _tokens = q.keys()
             _terminals = sorted(_tokens & set(self.terminals), key=c2k(token_cmp))
-            _targets = sorted(_tokens & set(self.target_aliases), key=c2k(token_cmp))
+            _targets = sorted(_tokens & set(self.types), key=c2k(token_cmp))
             state = {
                 "ndx_base": len(actions),
                 "goto_base": len(jumps),
@@ -505,7 +505,7 @@ def codegen_token(projectDescription: str, **kwargs):
     generator.set_prefix_lower(prefix_lower)
     generator.set_projname_upper(projname_upper)
     generator.set_projname_lower(projname_lower)
-    generator.set_types(TYPES)
+    generator.set_types(TARGET_ALIASES)
     generator.gen_token_enum()
     generator.gen_token_name()
 
