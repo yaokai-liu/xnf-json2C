@@ -1,43 +1,34 @@
 TERMINALS = {
-    "IF": "if",
-    "SUM": "sum",
-    "ELSE": "else",
-    "CASE": "case",
-    "EVAL": "eval",
-    "PROD": "prod",
-    "PAIR": "pair",
-    "TRUE": "True",
-    "FALSE": "False",
-    "CHECK": "check",
-    "FACE_TOP": "Top",
-    "DEFINE": "define",
-    "COPAIR": "copair",
-    "PATH_TYPE": "Path",
-    "FACE_BOT": "Bottom",
-    "TYPEDEF": "typedef",
-    "INTERVAL": "Interval",
-    "TRANSPORT": "transport",
-    "INTERVAL_1": "Inter1",
-    "INTERVAL_0": "Inter0",
-    "HOMO_COMPOSE": "homocomp",
-
     "TYPE": 0,
     "VARIABLE": 0,
     "UNIVERSE": 0,
     "IDENTIFIER": 0,
     "VAL_LITERAL": 0,
 
+    "TERMINATOR": 0
+}
+KEYWORDS = {
+    "EVAL": "eval",
+    "CHECK": "check",
+    "INCLUDE": "include",
+    "SUM": "sum",
+    "PROD": "prod",
+    "LAMBDA": "lambda",
+
+    "DEFINE": "define",
+    "TYPEDEF": "typedef",
+}
+SYMBOLS = {
     "AT": "@",
-    "OR": "||",
+    "OR": "+",
     "DOT": ".",
     "NOT": "!",
-    "AND": "&&",
+    "AND": "*",
     "REFL": "&",
     "TILDE": "~",
     "COMMA": ",",
     "COLON": ":",
     "EQUAL": '=',
-    "LAMBDA": "$",
     "SEMICOLON": ";",
     "LEFT_ARROW": "<-",
     "RIGHT_ARROW": "->",
@@ -52,8 +43,13 @@ TERMINALS = {
     "RIGHT_CURLY_BRACKET": "}",
     "LEFT_SQUARE_BRACKET": "[",
     "RIGHT_SQUARE_BRACKET": "]",
+}
+BUILTINS = {
 
-    "TERMINATOR": 0
 }
-TYPES = {
+TARGET_ALIASES = {
+
 }
+
+TERMINALS.update(KEYWORDS)
+TERMINALS.update(SYMBOLS)

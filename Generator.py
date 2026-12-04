@@ -95,10 +95,10 @@ class Generator:
 
         self.__tokens = self.get_json_from("tokens.json")
         self.terminals = [self.format(t) for t in sorted(self.__tokens['terminal'])]
-        self.targets = self.__tokens['non-terminal']
-        self.targets.remove("~")
-        self.targets = sorted(self.targets)
-        self.tokens = sorted(self.terminals + self.targets)
+        self.target_aliases = self.__tokens['non-terminal']
+        self.target_aliases.remove("~")
+        self.target_aliases = sorted(self.target_aliases)
+        self.tokens = sorted(self.terminals + self.target_aliases)
         if os.path.isfile(self.JSON_DIR / "automaton-compact.json"):
             self.table = self.get_json_from("automaton-compact.json")
         else:
@@ -120,7 +120,7 @@ class Generator:
         self.projname_lower = ""
         self.projname_upper = ""
         self.prefix = ""
-        self.types = dict()
+        self.target_aliases = dict()
 
 
     def set_license(self, _license: str):
@@ -155,8 +155,8 @@ class Generator:
     def set_token_prefix(self, prefix: str):
         self.token_prefix = prefix
 
-    def set_types(self, types: dict):
-        self.types = types
+    def set_target_alias(self, target_aliases: dict):
+        self.target_aliases = target_aliases
 
     @classmethod
     def format(cls, token: str):
@@ -185,7 +185,7 @@ class Generator:
 
     def rule_target(self, rule: str):
         target = re.sub(r'_\d+$', '', rule) if rule != '__EXTEND_RULE__' else self.GRAMMAR_TARGET
-        return self.types.get(target) or target
+        return self.target_aliases.get(target) or target
 
     def gen_terminals(self):
         token_prefix = self.token_prefix or self.prefix
@@ -254,13 +254,13 @@ class Generator:
             b = self.extend_tokens.index(t2)
             return 1 if a > b else 0 if a == b else -1
         state_enum, states, actions, jumps, units, currents = [], [], [], [], [], []
-        state_enum.append(f'{self.state_to_enum(None)[0]} = {len(state_enum) + 1}')
+        state_enum.append(f'{self.state_to_enum(None)[0]} = {len(state_enum)}')
         for p, q in self.table.items():
             _state, current = self.state_to_enum(p)
-            state_enum.append(f'{_state} = {len(state_enum) + 1}')
+            state_enum.append(f'{_state} = {len(state_enum)}')
             _tokens = q.keys()
             _terminals = sorted(_tokens & set(self.terminals), key=c2k(token_cmp))
-            _targets = sorted(_tokens & set(self.targets), key=c2k(token_cmp))
+            _targets = sorted(_tokens & set(self.target_aliases), key=c2k(token_cmp))
             state = {
                 "ndx_base": len(actions),
                 "goto_base": len(jumps),
@@ -469,7 +469,7 @@ def codegen(projectDescription: str, **kwargs):
     generator.set_prefix_lower(prefix_lower)
     generator.set_projname_upper(projname_upper)
     generator.set_projname_lower(projname_lower)
-    generator.set_types(TYPES)
+    generator.set_target_alias(TARGET_ALIASES)
     generator.generate()
 
 def codegen_token(projectDescription: str, **kwargs):
