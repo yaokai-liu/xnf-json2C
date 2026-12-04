@@ -1,0 +1,18 @@
+TERMINALS = {
+    "TERMINATOR": 0
+}
+KEYWORDS = {
+
+}
+SYMBOLS = {
+
+}
+BUILTINS = {
+
+}
+TARGET_ALIASES = {
+
+}
+
+TERMINALS.update(KEYWORDS)
+TERMINALS.update(SYMBOLS)
