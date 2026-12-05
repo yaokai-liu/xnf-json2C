@@ -452,19 +452,22 @@ def codegen(projectDescription: str, **kwargs):
     JSON_DIR = Path(sys.argv[1])
     TEMPLATE_DIR = Path(sys.argv[2])
     OUT_DIR = Path(sys.argv[3])
+    TARGET = sys.argv[4]
+    if len(TARGET) == 0:
+        raise Error()
 
     generator = Generator(json_dir=JSON_DIR / projectName,
                           template_dir=TEMPLATE_DIR / projectName,
                           out_dir=OUT_DIR / projectName,
-                          target="Sentence")
+                          target=TARGET)
     tokens = sorted(set(generator.tokens) | set(TERMINALS.keys()))
     generator.set_extend_tokens(tokens)
     TOKENS.update(tokens)
 
     generator.set_license(myLicense)
-    generator.set_context("SymGameContext")
     generator.set_token_prefix(prefix)
     generator.set_prefix(prefix)
+    generator.set_context(prefix + "Context")
     generator.set_prefix_upper(prefix_upper)
     generator.set_prefix_lower(prefix_lower)
     generator.set_projname_upper(projname_upper)
@@ -498,9 +501,9 @@ def codegen_token(projectDescription: str, **kwargs):
     myLicense = Tp(myLicense).substitute(filename="${filename}")
 
     generator.set_license(myLicense)
-    generator.set_context("SymGameContext")
     generator.set_token_prefix(prefix)
     generator.set_prefix(prefix)
+    generator.set_context(prefix + "Context")
     generator.set_prefix_upper(prefix_upper)
     generator.set_prefix_lower(prefix_lower)
     generator.set_projname_upper(projname_upper)
@@ -508,4 +511,3 @@ def codegen_token(projectDescription: str, **kwargs):
     generator.set_types(TARGET_ALIASES)
     generator.gen_token_enum()
     generator.gen_token_name()
-
