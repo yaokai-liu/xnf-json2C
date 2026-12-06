@@ -10,9 +10,9 @@ TERMINALS = {
     "TERMINATOR": 0
 }
 KEYWORDS = {
-    "EVAL": "eval",
-    "CHECK": "check",
-    "INCLUDE": "include",
+    "EVAL": "#eval",
+    "CHECK": "#check",
+    "INCLUDE": "#include",
 
     "INR": "inr",
     "INL": "inl",
