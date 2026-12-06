@@ -74,6 +74,9 @@ BUILTINS = {
 TARGET_ALIASES = {
 
 }
-
+TERMINAL_ALIAS = {
+    "forall": "PROD",
+    "exists": "SUM",
+}
 TERMINALS.update(KEYWORDS)
 TERMINALS.update(SYMBOLS)
