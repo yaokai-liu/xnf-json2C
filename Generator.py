@@ -399,11 +399,12 @@ class TokenGenerator:
         _license = Tp(self.license).substitute(filename="terminal.gen.c")
         template = Tp(self.get_temp_from("terminals.c.tpl"))
         def terminal_item(type: str, pattern: str):
-            pattern = f'.pattern = "{pattern}"'
-            length = f'.length = {len(pattern)}'
-            term_type = f'.type = {token_prefix}_TOKEN_{type}'
-            value = f'.value = nullptr'
-            content = f'{pattern}, {length}, {term_type}, {value}'
+            _pattern = f'.pattern = "{pattern}"'
+            _length = f'.length = {len(pattern)}'
+            _type = f'.type = {token_prefix}_TOKEN_{type}'
+            _value = f".value = nullptr"
+            _exclude = f'.exclude = isIdentChar' if type in KEYWORDS else f"nullptr"
+            content = f'{_pattern}, {_length}, {_type}, {_value}, {_exclude}'
             return '{' + content + '}'
         terminal_list = [f'{terminal_item(t, p)}' for t, p in TERMINALS.items() if p != 0]
         terminal_list += [f'{terminal_item(t, p)}' for p, t in TERMINAL_ALIAS.items()]
