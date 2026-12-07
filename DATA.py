@@ -3,9 +3,11 @@ TERMINALS = {
     "TACTIC": 0,
     "VARIABLE": 0,
     "UNIVERSE": 0,
+    "PARAMETER": 0,
     "IDENTIFIER": 0,
     "VAL_LITERAL": 0,
     "THEOREM_NAME": 0,
+    "TYPE_PARAMETER": 0,
 
     "TERMINATOR": 0
 }
