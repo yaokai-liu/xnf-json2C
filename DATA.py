@@ -19,8 +19,10 @@ KEYWORDS = {
     "INR": "inr",
     "INL": "inl",
     "SUM": "sum",
+    "LEFT": "left",
     "REFL": "refl",
     "PROD": "prod",
+    "RIGHT": "right",
     "LAMBDA": "lambda",
 
     "BY": "by",
